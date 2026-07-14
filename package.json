@@ -1,0 +1,12 @@
+{
+  "name": "roomshot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RoomShot - upload a room photo and furnish it with real Sri Lankan products",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,14 @@
+# Render blueprint — makes RoomShot one-click to deploy.
+# Render reads this automatically when you connect the repo.
+services:
+  - type: web
+    name: roomshot
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false   # you paste your Google AI Studio key in the Render dashboard
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash-image

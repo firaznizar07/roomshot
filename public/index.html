@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RoomShot</title>
+<style>
+  :root{
+    --ink:#1c1a17;--muted:#6b6459;--paper:#f7f3ec;--card:#fffdf9;
+    --accent:#c2703d;--accent-dark:#a85a2c;--line:#e7ded1;--wa:#25D366;--red:#c0392b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased}
+  .app{max-width:1180px;margin:0 auto;padding:16px 20px 70px}
+  header{display:flex;align-items:center;justify-content:space-between;padding:10px 0 16px}
+  .logo{font-weight:800;font-size:23px;letter-spacing:-.5px}
+  .logo span{color:var(--accent)}
+  .badge{font-size:12px;font-weight:700;color:var(--accent-dark);background:#f0e6d7;padding:5px 12px;border-radius:999px}
+  .steps{display:flex;gap:8px;margin:4px 0 22px;flex-wrap:wrap}
+  .steps .s{font-size:12.5px;font-weight:700;color:var(--muted);background:var(--card);border:1px solid var(--line);padding:7px 14px;border-radius:999px}
+  .steps .s.active{color:#fff;background:var(--ink);border-color:var(--ink)}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px}
+  h2{font-size:23px;letter-spacing:-.4px;margin-bottom:4px}
+  .hint{color:var(--muted);font-size:14.5px;margin-bottom:20px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .room{border:2px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;background:#fff;transition:border-color .15s, transform .1s;text-align:left;padding:0}
+  .room:hover{transform:translateY(-2px)}
+  .room.sel{border-color:var(--accent)}
+  .room img{width:100%;aspect-ratio:3/2;object-fit:cover;display:block}
+  .room .cap{padding:10px 12px;font-size:13.5px;font-weight:600}
+  .room .cap small{display:block;color:var(--muted);font-weight:500}
+  .upload{border:2px dashed var(--line);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--muted);font-size:13.5px;cursor:pointer;min-height:100%;padding:24px;text-align:center}
+  .upload:hover{border-color:var(--accent)}
+  .upload.sel{border-color:var(--accent);border-style:solid;background:#fffaf4}
+  .upload b{color:var(--ink)}
+  .upload img.prev{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:8px}
+  .styles{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .style{border:2px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;background:#fff;text-align:left;padding:0}
+  .style.sel{border-color:var(--accent)}
+  .style img{width:100%;aspect-ratio:3/2;object-fit:cover;display:block}
+  .style .cap{padding:12px}
+  .style h3{font-size:15.5px}
+  .style p{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .row{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap;align-items:center}
+  .btn{background:var(--accent);color:#fff;border:none;padding:13px 22px;border-radius:12px;font-weight:700;font-size:15px;cursor:pointer}
+  .btn:hover{background:var(--accent-dark)}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+  .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+  .stagewrap{display:grid;grid-template-columns:1.5fr .9fr;gap:22px}
+  .ba{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:3/2;box-shadow:0 20px 50px -24px rgba(60,40,20,.45);background:#eee;user-select:none}
+  .ba img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+  .ba .tag{position:absolute;top:12px;font-size:11.5px;font-weight:800;background:rgba(28,26,23,.72);color:#fff;padding:5px 10px;border-radius:999px;backdrop-filter:blur(4px);z-index:6}
+  .ba .tag.b{left:12px}.ba .tag.a{right:12px;background:rgba(194,112,61,.92)}
+  .ba .handle{position:absolute;top:0;bottom:0;width:2px;background:#fff;z-index:5;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+  .ba .knob{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:36px;height:36px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.28);font-size:13px;color:var(--muted);cursor:ew-resize;z-index:6}
+  .hot{position:absolute;width:28px;height:28px;border-radius:50%;background:#fff;border:2px solid var(--accent);color:var(--accent-dark);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.25);transform:translate(-50%,-50%);z-index:7;animation:pulse 2.2s infinite}
+  .hot:hover{background:var(--accent);color:#fff}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(194,112,61,.5)}70%{box-shadow:0 0 0 11px rgba(194,112,61,0)}100%{box-shadow:0 0 0 0 rgba(194,112,61,0)}}
+  .cart{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column}
+  .cart h3{font-size:15px}
+  .cart .csub{font-size:12.5px;color:var(--muted);margin-bottom:8px}
+  .item{display:flex;gap:12px;padding:11px 0;border-top:1px solid var(--line);align-items:center;text-decoration:none;color:inherit}
+  .item .pthumb{position:relative;width:56px;height:56px;flex:none;border-radius:10px;overflow:hidden;background:#f2ece1;border:1px solid var(--line)}
+  .item .pthumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .item .pnum{position:absolute;top:-6px;left:-6px;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;font-size:11px;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+  .item .meta{flex:1;min-width:0}
+  .item .meta b{font-size:14px;display:block;line-height:1.3}
+  .item .meta small{color:var(--muted);font-size:12px}
+  .item .meta .arrow{color:var(--accent-dark);font-weight:700}
+  .item .price{font-weight:800;font-size:13px;white-space:nowrap;text-align:right}
+  .item.hl{background:#fffaf4;margin:0 -8px;padding:11px 8px;border-radius:8px}
+  .total{margin-top:auto;padding-top:13px;border-top:2px solid var(--ink);display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:16px}
+  .buy{margin-top:12px;background:var(--wa);color:#0b3a20;text-align:center;padding:13px;border-radius:12px;font-weight:800;text-decoration:none;font-size:14.5px}
+  .comm{font-size:11.5px;color:var(--muted);text-align:center;margin-top:8px}
+  .loading{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;aspect-ratio:3/2;border-radius:16px;background:#efe7d9;color:var(--muted);text-align:center;padding:20px}
+  .spinner{width:38px;height:38px;border:4px solid #dcd0bd;border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .err{background:#fdecea;border:1px solid #f2b8b1;color:var(--red);border-radius:12px;padding:14px 16px;font-size:13.5px;line-height:1.5}
+  .hidden{display:none}
+  .note{margin-top:20px;font-size:12.5px;color:var(--muted);background:#f4ecdf;border:1px solid var(--line);border-radius:12px;padding:12px 14px;line-height:1.5}
+  @media(max-width:860px){.grid,.styles{grid-template-columns:1fr 1fr}.stagewrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">Room<span>Shot</span></div>
+    <div class="badge">Live MVP</div>
+  </header>
+
+  <div class="steps">
+    <div class="s active" id="st1">1 · Your room</div>
+    <div class="s" id="st2">2 · Pick a style</div>
+    <div class="s" id="st3">3 · Shop the look</div>
+  </div>
+
+  <!-- STEP 1 -->
+  <div class="panel" id="panel1">
+    <h2>Start with your room</h2>
+    <p class="hint">Upload a photo of your own room to furnish it for real, or try the sample room.</p>
+    <div class="grid">
+      <label class="upload" id="uploadCard">
+        <div id="uploadEmpty">
+          <div style="font-size:26px">＋</div>
+          <b>Upload your room</b>
+          <span>JPG or PNG from your phone</span>
+        </div>
+        <img class="prev hidden" id="uploadPrev" alt="your room">
+        <input type="file" accept="image/*" style="display:none" id="fileInput">
+      </label>
+      <button class="room" id="sampleCard" onclick="pickSample(this)">
+        <img src="assets/rooms/empty.png" alt="Empty living room">
+        <div class="cap">Sample: empty living room<small>Apartment · Colombo</small></div>
+      </button>
+      <div class="upload" style="border-style:solid;background:#faf5ec;cursor:default">
+        <b style="color:var(--accent-dark)">How it works</b>
+        <span>Snap → we furnish it with real products → tap to buy each piece.</span>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn" id="next1" disabled onclick="go(2)">Continue →</button>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="panel hidden" id="panel2">
+    <h2>Pick a style</h2>
+    <p class="hint">RoomShot furnishes your room with these exact products.</p>
+    <div class="styles" id="styleCards"></div>
+    <div class="row">
+      <button class="btn ghost" onclick="go(1)">← Back</button>
+      <button class="btn" id="next2" disabled onclick="generate()">Furnish my room →</button>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="panel hidden" id="panel3">
+    <h2>Your room, furnished</h2>
+    <p class="hint" id="p3hint">Drag the slider to see before → after. Every item is a real product you can buy.</p>
+
+    <div class="stagewrap">
+      <div>
+        <div class="loading" id="loading">
+          <div class="spinner"></div>
+          <div id="loadingMsg">Furnishing your room with real products…<br><small>this takes ~15–25 seconds</small></div>
+        </div>
+        <div class="err hidden" id="error"></div>
+        <div id="stageBox" class="hidden">
+          <div class="ba" id="ba">
+            <img class="before" id="beforeImg" alt="before">
+            <img class="after" id="afterImg" alt="after">
+            <span class="tag b">Before</span>
+            <span class="tag a">Furnished</span>
+            <div class="handle" id="handle"><div class="knob" id="knob">⇆</div></div>
+            <div id="hotspots"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cart">
+        <h3>Shop this look</h3>
+        <div class="csub" id="csub"></div>
+        <div id="items"></div>
+        <div class="total"><span>Total</span><span id="total">LKR 0</span></div>
+        <a class="buy" id="buy" href="#" target="_blank" rel="noopener">Order via WhatsApp →</a>
+        <div class="comm">You earn a referral fee on each completed sale.</div>
+      </div>
+    </div>
+
+    <div class="row">
+      <button class="btn ghost" onclick="go(2)">← Change room / style</button>
+    </div>
+
+    <div class="note" id="note"></div>
+  </div>
+</div>
+
+<script>
+  /* ---------------- CONFIG ---------------- */
+  const WHATSAPP_NUMBER = "94770000000"; // your number, country code, no +
+  /* ---------------------------------------- */
+
+  function fmt(n){return "LKR " + n.toLocaleString('en-LK');}
+
+  // Real Damro products (local photo, exact price + product link). hx/hy = hotspot % for the sample room only.
+  const STYLES = {
+    warm: {
+      label:"Warm Wood", desc:"Wooden frame, cosy, inviting", render:"assets/rooms/warm.png",
+      items:[
+        {cat:"Sofa",        name:"Larry Sofa 3+1+1 (Wooden)",         price:144000, url:"https://www.damro.lk/product/larry-sofa",              img:"assets/products/warm_sofa.webp",   hx:50, hy:55},
+        {cat:"Coffee table",name:"Davis Coffee Table",                price:43000,  url:"https://www.damro.lk/product/davis-coffee-table",      img:"assets/products/warm_coffee.webp", hx:50, hy:65},
+        {cat:"TV unit",     name:"KAV 066 TV Stand",                  price:29375,  url:"https://www.damro.lk/product/kav-066-tv-stand",        img:"assets/products/warm_tv.webp",     hx:20, hy:61},
+        {cat:"Area rug",    name:"IHR084 Rug (140 x 200cm)",          price:33990,  url:"https://www.damro.lk/product/ihr084",                  img:"assets/products/warm_rug.webp",    hx:46, hy:77},
+      ]
+    },
+    minimal: {
+      label:"Clean Minimal", desc:"Neutral, airy, uncluttered", render:"assets/rooms/minimal.png",
+      items:[
+        {cat:"Sofa",        name:"Loranzi Sofa 3+2 (Fabric)",         price:101000, url:"https://www.damro.lk/product/loranzi-sofa-slz32ea-6",  img:"assets/products/minimal_sofa.webp",   hx:50, hy:57},
+        {cat:"Coffee table",name:"Celin Coffee Table",                price:12200,  url:"https://www.damro.lk/product/wctce-01-celin-coffee-table", img:"assets/products/minimal_coffee.webp", hx:48, hy:63},
+        {cat:"TV unit",     name:"KAV 069 TV Stand",                  price:32675,  url:"https://www.damro.lk/product/kav-069-tv-stand",        img:"assets/products/minimal_tv.webp",     hx:12, hy:62},
+        {cat:"Area rug",    name:"IHR090S Rug (90 x 150cm)",          price:14990,  url:"https://www.damro.lk/product/ihr090s",                 img:"assets/products/minimal_rug.webp",    hx:48, hy:78},
+      ]
+    },
+    bold: {
+      label:"Statement", desc:"Chesterfield, bold, characterful", render:"assets/rooms/bold.png",
+      items:[
+        {cat:"Sofa",        name:"Royse Sofa 3+1+1 (Fabric)",         price:277400, url:"https://www.damro.lk/product/royse-sofa",              img:"assets/products/bold_sofa.webp",   hx:48, hy:55},
+        {cat:"Coffee table",name:"Marble Top Coffee Table (TCT 039AB)",price:51700, url:"https://www.damro.lk/product/tct-039ab-marble-top-coffee-table", img:"assets/products/bold_coffee.webp", hx:46, hy:66},
+        {cat:"TV unit",     name:"KWU 011 Wall Unit",                 price:77675,  url:"https://www.damro.lk/product/kwu-011-wall-unit",       img:"assets/products/bold_tv.webp",     hx:14, hy:52},
+        {cat:"Area rug",    name:"IHRI233 Rug (140 x 200cm)",         price:33900,  url:"https://www.damro.lk/product/ihri233",                 img:"assets/products/bold_rug.webp",    hx:48, hy:80},
+      ]
+    }
+  };
+
+  let state = { mode:null, style:null, uploadDataURL:null, mimeType:null };
+
+  /* ---------- Step 1 ---------- */
+  const fileInput = document.getElementById('fileInput');
+  fileInput.addEventListener('change', function(){
+    const f = this.files && this.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      state.uploadDataURL = e.target.result;
+      state.mimeType = f.type || 'image/jpeg';
+      state.mode = 'upload';
+      document.getElementById('uploadPrev').src = state.uploadDataURL;
+      document.getElementById('uploadPrev').classList.remove('hidden');
+      document.getElementById('uploadEmpty').classList.add('hidden');
+      document.getElementById('uploadCard').classList.add('sel');
+      document.getElementById('sampleCard').classList.remove('sel');
+      document.getElementById('next1').disabled = false;
+    };
+    reader.readAsDataURL(f);
+  });
+
+  function pickSample(el){
+    state.mode = 'sample';
+    el.classList.add('sel');
+    document.getElementById('uploadCard').classList.remove('sel');
+    document.getElementById('next1').disabled = false;
+  }
+
+  /* ---------- Step 2 ---------- */
+  function buildStyleCards(){
+    const wrap = document.getElementById('styleCards'); wrap.innerHTML='';
+    Object.keys(STYLES).forEach(key => {
+      const s = STYLES[key];
+      wrap.insertAdjacentHTML('beforeend',
+        `<button class="style" data-style="${key}" onclick="pickStyle(this,'${key}')">
+           <img src="${s.render}" alt="${s.label}">
+           <div class="cap"><h3>${s.label}</h3><p>${s.desc}</p></div>
+         </button>`);
+    });
+  }
+  function pickStyle(el,key){
+    document.querySelectorAll('.style').forEach(s=>s.classList.remove('sel'));
+    el.classList.add('sel'); state.style=key;
+    document.getElementById('next2').disabled=false;
+  }
+
+  /* ---------- nav ---------- */
+  function go(step){
+    if(step===2 && !document.getElementById('styleCards').children.length) buildStyleCards();
+    [1,2,3].forEach(n=>{
+      document.getElementById('panel'+n).classList.toggle('hidden', n!==step);
+      document.getElementById('st'+n).classList.toggle('active', n<=step);
+    });
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  /* ---------- Step 3: furnish ---------- */
+  async function generate(){
+    if(!state.style) state.style='warm';
+    go(3);
+    const loading = document.getElementById('loading');
+    const err = document.getElementById('error');
+    const stageBox = document.getElementById('stageBox');
+    err.classList.add('hidden');
+    stageBox.classList.add('hidden');
+    loading.classList.remove('hidden');
+
+    buildCart(state.style); // fill shop panel immediately
+
+    if(state.mode === 'sample'){
+      // pre-baked render, with hotspots
+      setTimeout(()=>{
+        document.getElementById('beforeImg').src = 'assets/rooms/empty.png';
+        document.getElementById('afterImg').src = STYLES[state.style].render;
+        buildHotspots(state.style);
+        loading.classList.add('hidden');
+        stageBox.classList.remove('hidden');
+        setSlider(0.5);
+        setNote(true);
+      }, 900);
+      return;
+    }
+
+    // uploaded photo -> live staging via server
+    try{
+      const res = await fetch('/stage', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ image: state.uploadDataURL, mimeType: state.mimeType, style: state.style })
+      });
+      const data = await res.json();
+      if(!res.ok || !data.image) throw new Error(data.error || 'Staging failed.');
+      document.getElementById('beforeImg').src = state.uploadDataURL;
+      document.getElementById('afterImg').src = data.image;
+      document.getElementById('hotspots').innerHTML=''; // positions unknown for a custom room
+      loading.classList.add('hidden');
+      stageBox.classList.remove('hidden');
+      setSlider(0.5);
+      setNote(false);
+    }catch(e){
+      loading.classList.add('hidden');
+      err.textContent = 'Could not furnish this photo: ' + e.message;
+      err.classList.remove('hidden');
+    }
+  }
+
+  function buildHotspots(key){
+    const hs=document.getElementById('hotspots'); hs.innerHTML='';
+    STYLES[key].items.forEach((it,i)=>{
+      hs.insertAdjacentHTML('beforeend',
+        `<div class="hot" style="left:${it.hx}%;top:${it.hy}%" onclick="focusItem(${i})" title="${it.name}">${i+1}</div>`);
+    });
+  }
+
+  function buildCart(key){
+    const s = STYLES[key];
+    const box=document.getElementById('items'); box.innerHTML='';
+    let total=0;
+    s.items.forEach((it,i)=>{
+      total+=it.price;
+      box.insertAdjacentHTML('beforeend',
+        `<a class="item" id="it-${i}" href="${it.url}" target="_blank" rel="noopener">
+           <div class="pthumb"><img src="${it.img}" alt="${it.name}" loading="lazy" onerror="this.style.opacity=0"><span class="pnum">${i+1}</span></div>
+           <div class="meta"><b>${it.name}</b><small>${it.cat} · Damro <span class="arrow">View ↗</span></small></div>
+           <div class="price">${fmt(it.price)}</div>
+         </a>`);
+    });
+    document.getElementById('total').textContent=fmt(total);
+    document.getElementById('csub').textContent = s.items.length + " items · " + s.label;
+    const lines = s.items.map(it=>`• ${it.name} - ${fmt(it.price)}`).join('\n');
+    const msg = `Hi! I furnished my room on RoomShot (${s.label}) and want to order:\n${lines}\n\nTotal: ${fmt(total)}`;
+    document.getElementById('buy').href = "https://wa.me/"+WHATSAPP_NUMBER+"?text="+encodeURIComponent(msg);
+  }
+
+  function setNote(isSample){
+    document.getElementById('note').innerHTML = isSample
+      ? "<b>Sample room.</b> Tap the numbered markers to shop each piece. Upload your own photo on step 1 to furnish your actual room."
+      : "<b>This is your room, furnished for real.</b> The AI placed the exact Damro products (shown right) into your photo, keeping their real colours and designs. Every \"View ↗\" link goes to that product on damro.lk. Result quality depends on your photo — a clear, well-lit shot of the whole room works best.";
+    document.getElementById('p3hint').textContent = isSample
+      ? "Drag the slider to see empty → furnished. Tap a marker to shop that piece."
+      : "Drag the slider to compare your room before and after. Each item on the right is a real product.";
+  }
+
+  function focusItem(i){
+    STYLES[state.style].items.forEach((_,j)=>document.getElementById('it-'+j)?.classList.remove('hl'));
+    const row=document.getElementById('it-'+i);
+    if(row){row.classList.add('hl'); row.scrollIntoView({block:'nearest',behavior:'smooth'});}
+    setSlider(0);
+  }
+
+  /* ---------- before/after slider ---------- */
+  function setSlider(p){
+    p=Math.max(0,Math.min(1,p));
+    document.getElementById('afterImg').style.clipPath='inset(0 0 0 '+(p*100)+'%)';
+    document.getElementById('handle').style.left=(p*100)+'%';
+  }
+  (function(){
+    const ba=document.getElementById('ba');
+    let dragging=false;
+    function pos(x){const r=ba.getBoundingClientRect();setSlider((x-r.left)/r.width);}
+    ba.addEventListener('mousedown',e=>{if(e.target.classList.contains('hot'))return;dragging=true;pos(e.clientX)});
+    window.addEventListener('mousemove',e=>{if(dragging)pos(e.clientX)});
+    window.addEventListener('mouseup',()=>dragging=false);
+    ba.addEventListener('touchstart',e=>{if(e.target.classList.contains('hot'))return;pos(e.touches[0].clientX)},{passive:true});
+    ba.addEventListener('touchmove',e=>{pos(e.touches[0].clientX)},{passive:true});
+  })();
+</script>
+</body>
+</html>
